@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Prompt Navigator</title>
+  <link rel="stylesheet" href="pages.css">
+  <script src="theme.js"></script>
+</head>
+<body class="popup">
+  <header>
+    <img src="../icons/icon48.png" alt="">
+    <h1>Prompt Navigator</h1>
+    <span class="muted" id="version"></span>
+  </header>
+
+  <div class="here card" id="here">
+    <div><b id="here-title">Checking this tab</b><span class="muted" id="here-text"></span></div>
+    <button class="btn primary" id="open" hidden>Open sidebar</button>
+  </div>
+
+  <ul class="sites card">
+    <li><a href="https://chatgpt.com/" target="_blank">ChatGPT</a><span class="on">On</span></li>
+    <li><a href="https://claude.ai/" target="_blank">Claude</a><span class="on" id="claude-on" hidden>On</span><button class="btn" id="claude-enable" hidden>Turn on</button></li>
+    <li><a href="https://gemini.google.com/app" target="_blank">Gemini</a><span class="on">On</span></li>
+    <li><a href="https://www.perplexity.ai/" target="_blank">Perplexity</a><span class="on">On</span></li>
+  </ul>
+
+  <footer>
+    <a href="options.html?from=popup">Settings</a>
+    <a href="https://github.com/Varun1723/Prompt-Navigator" target="_blank">Star on GitHub</a>
+    <a href="https://github.com/Varun1723/Prompt-Navigator/issues" target="_blank">Report a problem</a>
+  </footer>
+  <script src="popup.js"></script>
+</body>
+</html>

@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Prompt Navigator settings</title>
+  <link rel="stylesheet" href="pages.css">
+  <script src="theme.js"></script>
+</head>
+<body>
+  <main class="settings">
+    <a class="back" id="back" href="popup.html" hidden>&larr; Back</a>
+
+    <section class="card">
+      <h2>Chat history</h2>
+      <label class="switch">
+        <span><b>Load the whole chat automatically</b><small>Off: earlier messages load only when you press "Load all". On: when the sidebar opens, the page scrolls up to the first message and back to where you were.</small></span>
+        <input type="checkbox" id="autoload">
+      </label>
+    </section>
+
+    <section class="card">
+      <h2>Theme</h2>
+      <div class="seg" id="theme" role="group" aria-label="Theme">
+        <button type="button" data-theme="system">System</button>
+        <button type="button" data-theme="light">Light</button>
+        <button type="button" data-theme="dark">Dark</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>AI titles <span class="muted">(optional)</span></h2>
+      <p class="muted">Give long prompts a short title with your own API key. Only the prompt you pick is sent, straight to the provider.</p>
+      <label class="field">Provider
+        <select id="provider"><option value="gemini">Google Gemini</option><option value="openai">OpenAI</option></select>
+      </label>
+      <label class="field"><span id="key-label">API key</span>
+        <input type="password" id="key" autocomplete="off" spellcheck="false">
+      </label>
+      <div class="row">
+        <button class="btn primary" id="save">Save key</button>
+        <button class="btn" id="remove">Remove</button>
+        <a id="get-key" target="_blank" rel="noopener">Get a key</a>
+      </div>
+      <span class="msg" id="key-msg" role="status"></span>
+    </section>
+
+    <section class="card">
+      <h2>Stored data</h2>
+      <p class="muted">Preferences, API keys and generated titles are kept on this device only. Chat messages are never stored.</p>
+      <div class="row">
+        <button class="btn danger" id="clear">Delete all stored data</button>
+        <span class="msg" id="clear-msg" role="status"></span>
+      </div>
+    </section>
+  </main>
+  <script src="options.js"></script>
+</body>
+</html>

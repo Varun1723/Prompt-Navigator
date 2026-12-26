@@ -10,85 +10,156 @@
     <div class="container">
         <header class="header">
             <h1>🧭 Prompt Navigator</h1>
-            <p class="subtitle">Local-First Cross-AI Chrome Extension for Dynamic Prompt Indexing</p>
-            <div class="version-badge">v3.1.1</div>
+            <p class="subtitle">Index, search and jump through long AI chats</p>
+            <div class="version-badge">v4.0.0</div>
         </header>
 
         <nav class="nav-tabs">
             <button class="tab-btn active" data-tab="overview">Overview</button>
-            <button class="tab-btn" data-tab="structure">Project Structure</button>
-            <button class="tab-btn" data-tab="files">File Contents</button>
             <button class="tab-btn" data-tab="installation">Installation</button>
             <button class="tab-btn" data-tab="usage">Usage Guide</button>
+            <button class="tab-btn" data-tab="structure">Project Structure</button>
         </nav>
 
         <div class="tab-content active" id="overview">
             <section class="card">
-                <h2>Project Overview</h2>
-                <p>Prompt Navigator is a privacy-first Chrome extension that dynamically indexes prompts, responses, and attachments across ChatGPT, Gemini, and Perplexity.</p>
-                
-                <h3>Key Features</h3>
+                <h2>Overview</h2>
+                <p>Prompt Navigator adds a sidebar to AI chat sites that lists every prompt and reply in the open conversation. Click one to jump to it.</p>
+
+                <h3>Features</h3>
                 <div class="feature-grid">
                     <div class="feature-card">
-                        <div class="feature-icon">🔢</div>
-                        <h4>Dynamic Indexing</h4>
-                        <p>Real-time message indexing with serial numbers and timestamps</p>
+                        <div class="feature-icon">📜</div>
+                        <h4>Whole conversations</h4>
+                        <p>Lists older messages too, even when the site has not loaded them yet</p>
                     </div>
                     <div class="feature-card">
                         <div class="feature-icon">🎯</div>
-                        <h4>Jump to Message</h4>
-                        <p>Click any indexed message to jump directly to it in the chat</p>
+                        <h4>Jump to message</h4>
+                        <p>Works for messages that are not currently in the page</p>
                     </div>
                     <div class="feature-card">
-                        <div class="feature-icon">🌓</div>
-                        <h4>Dark &amp; Light</h4>
-                        <p>Toggle sidebar theme to match your preference</p>
+                        <div class="feature-icon">🔍</div>
+                        <h4>Search and filters</h4>
+                        <p>Search the full text, or show only prompts, replies or files</p>
+                    </div>
+                    <div class="feature-card">
+                        <div class="feature-icon">⚡</div>
+                        <h4>Live updates</h4>
+                        <p>Replies appear while they are being written</p>
                     </div>
                     <div class="feature-card">
                         <div class="feature-icon">📎</div>
                         <h4>Attachments</h4>
-                        <p>Track files with type icons, thumbnails, and previews</p>
+                        <p>Marks messages with images, PDFs, documents and code files</p>
                     </div>
                     <div class="feature-card">
-                        <div class="feature-icon">🤖</div>
-                        <h4>AI Summaries</h4>
-                        <p>Premium: Auto-generate titles and summaries</p>
+                        <div class="feature-icon">⚙️</div>
+                        <h4>Settings in the sidebar</h4>
+                        <p>Theme, history loading and API keys without leaving the chat</p>
                     </div>
                     <div class="feature-card">
-                        <div class="feature-icon">🏷️</div>
-                        <h4>Auto-Tagging (Upcoming)</h4>
-                        <p>Premium: Intelligent topic tags and intent classification</p>
+                        <div class="feature-icon">✨</div>
+                        <h4>AI titles (optional)</h4>
+                        <p>Short titles for long prompts, using your own OpenAI or Gemini key</p>
                     </div>
                     <div class="feature-card">
                         <div class="feature-icon">🔒</div>
-                        <h4>Privacy First</h4>
-                        <p>Local-first design, no data leaves your device by default</p>
-                    </div>
-                    <div class="feature-card">
-                        <div class="feature-icon">🔍</div>
-                        <h4>Search &amp; Filter</h4>
-                        <p>Powerful keyword search and multi-criteria filtering</p>
+                        <h4>Private by design</h4>
+                        <p>Messages stay in your browser. No analytics, accounts or servers</p>
                     </div>
                 </div>
 
-                <h3>Supported AI Platforms</h3>
+                <h3>Supported sites</h3>
                 <div class="platform-list">
                     <span class="platform-badge">ChatGPT</span>
-                    <span class="platform-badge">Gemini</span>
                     <span class="platform-badge">Claude</span>
-                    <span class="platform-badge">Grok</span>
-                    <span class="platform-badge">DeepSeek</span>
+                    <span class="platform-badge">Gemini</span>
+                    <span class="platform-badge">Perplexity</span>
+                </div>
+            </section>
+        </div>
+
+        <div class="tab-content" id="installation">
+            <section class="card">
+                <h2>Installation</h2>
+                <h3>Chrome Web Store</h3>
+                <p><a href="https://chromewebstore.google.com/detail/prompt-navigator-ai-chat/geeekdpdieebopgfjhhapjjfmgfgepgi?hl=en">Add Prompt Navigator to Chrome</a></p>
+
+                <h3>From source</h3>
+                <ol>
+                    <li>Download the code from <a href="https://github.com/Varun1723/Prompt-Navigator">GitHub</a> and unpack it.</li>
+                    <li>Open <code>chrome://extensions/</code> and turn on Developer mode.</li>
+                    <li>Click "Load unpacked" and select the folder that contains <code>manifest.json</code>.</li>
+                </ol>
+
+                <h3>Turn on Claude</h3>
+                <p>Click the extension's toolbar icon, then "Turn on" next to Claude, and accept Chrome's prompt. The other sites work straight away.</p>
+            </section>
+        </div>
+
+        <div class="tab-content" id="usage">
+            <section class="card">
+                <h2>Usage Guide</h2>
+                <div class="usage-step">
+                    <div class="step-number">1</div>
+                    <div class="step-content">
+                        <h4>Open a chat</h4>
+                        <p>Go to a conversation on any supported site.</p>
+                    </div>
+                </div>
+                <div class="usage-step">
+                    <div class="step-number">2</div>
+                    <div class="step-content">
+                        <h4>Open the sidebar</h4>
+                        <p>Click the round compass button at the lower right. The sidebar lists the messages the site has loaded. Click "Load all" to list the whole chat: the page scrolls up to the first message and back to where you were. Scroll at any time to stop it.</p>
+                    </div>
+                </div>
+                <div class="usage-step">
+                    <div class="step-number">3</div>
+                    <div class="step-content">
+                        <h4>Jump to a message</h4>
+                        <p>Click it in the list. The message is outlined briefly in the chat.</p>
+                    </div>
+                </div>
+                <div class="usage-step">
+                    <div class="step-number">4</div>
+                    <div class="step-content">
+                        <h4>Search and filter</h4>
+                        <p>Type in the search box, or choose Prompts, Replies or Files.</p>
+                    </div>
                 </div>
 
-                <h3>Architecture Highlights</h3>
-                <ul class="architecture-list">
-                    <li><strong>Manifest V3:</strong> Modern Chrome extension architecture with service workers</li>
-                    <li><strong>Content Script Adapters:</strong> Modular platform-specific adapters for each AI service</li>
-                    <li><strong>Dynamic In-Memory Index:</strong> Real-time indexing with MutationObserver</li>
-                    <li><strong>IndexedDB Storage:</strong> Efficient local persistence for pinned items</li>
-                    <li><strong>Robust Locators:</strong> CSS selectors + context text with fuzzy fallback</li>
-                    <li><strong>Premium NLP:</strong> User-controlled API integration for summarization and tagging</li>
-                </ul>
+                <h3>AI titles</h3>
+                <p>Add an OpenAI or Gemini API key in Settings (the sliders button in the sidebar), then use the star button on a prompt. Only that prompt is sent, directly to the provider, which may charge you for it.</p>
+
+                <h3>Keyboard</h3>
+                <div class="shortcuts">
+                    <div class="shortcut-item"><kbd>Alt + Shift + P</kbd><span>Open or close the sidebar</span></div>
+                    <div class="shortcut-item"><kbd>↑ / ↓</kbd><span>Move through the list</span></div>
+                    <div class="shortcut-item"><kbd>Enter</kbd><span>Jump to the selected message</span></div>
+                    <div class="shortcut-item"><kbd>Esc</kbd><span>Close the sidebar</span></div>
+                </div>
+
+                <h3>Troubleshooting</h3>
+                <div class="troubleshooting">
+                    <details>
+                        <summary>The compass button is missing</summary>
+                        <p>Reload the page. On Claude, check that you turned it on in the toolbar popup.</p>
+                    </details>
+                    <details>
+                        <summary>The list says "so far"</summary>
+                        <p>Not every message is loaded yet. Click "Load all" and keep the tab visible until it finishes.</p>
+                    </details>
+                    <details>
+                        <summary>No messages are found</summary>
+                        <p>The site may have changed its page. Please <a href="https://github.com/Varun1723/Prompt-Navigator/issues">open an issue</a> with the site name and the date.</p>
+                    </details>
+                    <details>
+                        <summary>A title fails</summary>
+                        <p>The message shows the reason given by the provider, usually an invalid key or no remaining credit.</p>
+                    </details>
+                </div>
             </section>
         </div>
 
@@ -96,320 +167,17 @@
             <section class="card">
                 <h2>Project Structure</h2>
                 <pre class="code-block">prompt-navigator/
-├── adapters/
-│   └── upcoming/
-│       ├── claude.js              # Claude adapter implementation
-│       ├── deepseek.js            # DeepSeek adapter implementation
-│       ├── grok.js                # Grok adapter implementation
-│   ├── base.js                    # Base adapter class
-│   ├── chatgpt.js                 # ChatGPT adapter implementation
-│   ├── gemini.js                  # Gemini adapter implementation
-│   └── perplexity.js              # Perplexity adapter implementation
-├── app/
-│   ├── app.js                     # Main application logic
-│   ├── index.html                 # Application HTML structure
-│   └── style.css                  # Application styling
-├── icons/
-│   ├── icon16.png                 # Extension icon 16x16
-│   ├── icon48.png                 # Extension icon 48x48
-│   └── icon128.png                # Extension icon 128x128
+├── manifest.json
+├── background.js          # Claude opt-in, title requests
+├── content.js             # Connects adapter, index and sidebar
+├── adapters/              # One file per site: finds messages in the page
 ├── lib/
-│   └── db.js                      # IndexedDB database operations
-├── UI/
-│   ├── popup.css                  # Popup styling
-│   ├── popup.html                 # Popup interface HTML
-│   ├── popup.js                   # Popup logic and event handlers
-│   └── sidebar.css                # Sidebar styling
-├── .gitignore                     # Git ignore rules
-├── background.js                  # Service worker for background tasks
-├── content.js                     # Content script coordinator
-├── icon_generator.html            # Icon generation utility
-├── manifest.json                  # Extension manifest (Manifest V3)
-└── README.md                      # Project documentation</pre>
-
-                <h3>Component Overview</h3>
-                <div class="component-info">
-                    <h4>Content Scripts (Adapters)</h4>
-                    <p>Each AI platform has a dedicated adapter implementing:</p>
-                    <ul>
-                        <li><code>containerSelector</code> - Message container element</li>
-                        <li><code>messageSelector</code> - Individual message bubbles</li>
-                        <li><code>getChatId()</code> - Derive stable chat identifier</li>
-                        <li><code>extractTimestamp(node)</code> - Parse page timestamps</li>
-                        <li><code>extractAttachments(node)</code> - Find attachments</li>
-                        <li><code>computeLocator(node)</code> - Generate robust CSS selector + context</li>
-                    </ul>
-
-                    <h4>Background Script</h4>
-                    <p>Service worker handling:</p>
-                    <ul>
-                        <li>Extension lifecycle management</li>
-                        <li>Cross-component messaging</li>
-                        <li>IndexedDB coordination</li>
-                        <li>Optional network operations for premium features</li>
-                    </ul>
-
-                    <h4>Sidebar UI</h4>
-                    <p>React-inspired vanilla JS UI with:</p>
-                    <ul>
-                        <li>Floating toggle button</li>
-                        <li>Search and filter controls</li>
-                        <li>Message list with serial badges</li>
-                        <li>Context menu for actions</li>
-                        <li>Settings panel</li>
-                    </ul>
-                </div>
-            </section>
-        </div>
-
-        <div class="tab-content" id="files">
-            <section class="card">
-                <h2>Download Project Files</h2>
-                <p class="info-box">Click the buttons below to download individual files or use the "Download All" button to get the complete project as a ZIP file (simulated as separate downloads).</p>
-                
-                <div class="file-category">
-                    <h3>Core Extension Files</h3>
-                    <div class="file-buttons">
-                        <button class="download-btn" data-file="manifest">📄 manifest.json</button>
-                        <button class="download-btn" data-file="background">📄 background.js</button>
-                        <button class="download-btn" data-file="content">📄 content.js</button>
-                        <button class="download-btn" data-file="db">📄 db.js</button>
-                    </div>
-                </div>
-
-                <div class="file-category">
-                    <h3>UI Files</h3>
-                    <div class="file-buttons">
-                        <button class="download-btn" data-file="popup-html">📄 popup.html</button>
-                        <button class="download-btn" data-file="popup-js">📄 popup.js</button>
-                        <button class="download-btn" data-file="popup-css">📄 popup.css</button>
-                        <button class="download-btn" data-file="sidebar-css">📄 sidebar.css</button>
-                    </div>
-                </div>
-
-                <div class="file-category">
-                    <h3>Adapter Files</h3>
-                    <div class="file-buttons">
-                        <button class="download-btn" data-file="adapter/base">📄 base.js</button>
-                        <button class="download-btn" data-file="adapter/chatgpt">📄 chatgpt.js</button>
-                        <button class="download-btn" data-file="adapter/gemini">📄 gemini.js</button>
-                        <button class="download-btn" data-file="adapter/perplexity">📄 perplexity.js</button>
-                    </div>
-                </div>
-
-                <div class="file-category">
-                    <h3>Documentation</h3>
-                    <div class="file-buttons">
-                        <button class="download-btn" data-file="readme">📄 README.md</button>
-                    </div>
-                </div>
-
-                <div class="download-all-section">
-                    <button class="download-all-btn" id="downloadAll">⬇️ Download All Files</button>
-                    <p class="note">Note: Icons (SVG/PNG) will be generated inline in the code. You may need to create actual image files for production.</p>
-                </div>
-            </section>
-        </div>
-
-        <div class="tab-content" id="installation">
-            <section class="card">
-                <h2>Installation Guide</h2>
-                
-                <h3>Step 1: Download the Project</h3>
-                <ol>
-                    <li>Navigate to the "File Contents" tab</li>
-                    <li>Click "Download All Files" to get all project files</li>
-                    <li>Create a folder named <code>prompt-navigator</code> on your computer</li>
-                    <li>Extract all downloaded files into this folder</li>
-                </ol>
-
-                <h3>Step 2: Create Folder Structure</h3>
-                <p>Organize the files according to this structure:</p>
-                <pre class="code-block">prompt-navigator/
-├── adapters/
-│   └── upcoming/
-│       ├── claude.js              
-│       ├── deepseek.js            
-│       ├── grok.js                
-│   ├── base.js                
-│   ├── chatgpt.js             
-    ├── gemini.js              
-│   └── perplexity.js          
-├── app/
-│   ├── app.js                     
-│   ├── index.html
-│   └── style.css                  
-├── icons/
-│   ├── icon16.png                 
-│   ├── icon48.png                 
-│   └── icon128.png                
-├── lib/
-│   └── db.js                      
-├── UI/
-│   ├── popup.css                  
-│   ├── popup.html                 
-│   ├── popup.js                   
-│   └── sidebar.css                
-├── .gitignore                     
-├── background.js                  
-├── content.js                     
-├── icon_generator.html            
-├── manifest.json                  
-└── README.md                      </pre>
-
-                <h3>Step 3: Create Icon Files</h3>
-                <p>Create simple icon images (16x16, 48x48, 128x128 PNG files) with a compass or navigation theme. You can use any icon generator tool or create them manually.</p>
-
-                <h3>Step 4: Load Extension in Chrome</h3>
-                <ol>
-                    <li>Open Chrome and navigate to <code>chrome://extensions/</code></li>
-                    <li>Enable "Developer mode" using the toggle in the top-right corner</li>
-                    <li>Click "Load unpacked" button</li>
-                    <li>Select the <code>prompt-navigator</code> folder you created</li>
-                    <li>The extension should now appear in your extensions list</li>
-                </ol>
-
-                <h3>Step 5: Test the Extension</h3>
-                <ol>
-                    <li>Navigate to ChatGPT, Gemini, Claude, Grok, or DeepSeek</li>
-                    <li>Look for the floating toggle button (circular arrow) on the page</li>
-                    <li>Click it to open the sidebar and see your indexed messages</li>
-                    <li>Try clicking a message in the sidebar to jump to it</li>
-                </ol>
-
-                <div class="warning-box">
-                    <strong>⚠️ Important Notes:</strong>
-                    <ul>
-                        <li>This is a developer version - not yet published to Chrome Web Store</li>
-                        <li>You need to keep "Developer mode" enabled</li>
-                        <li>The extension will need to be reloaded after Chrome updates</li>
-                        <li>Premium features require you to provide your own API keys</li>
-                    </ul>
-                </div>
-            </section>
-        </div>
-
-        <div class="tab-content" id="usage">
-            <section class="card">
-                <h2>Usage Guide</h2>
-
-                <h3>Basic Usage</h3>
-                <div class="usage-step">
-                    <div class="step-number">1</div>
-                    <div class="step-content">
-                        <h4>Open an AI Chat</h4>
-                        <p>Navigate to any supported AI platform (ChatGPT, Gemini, Claude, Grok, or DeepSeek) and open or start a conversation.</p>
-                    </div>
-                </div>
-
-                <div class="usage-step">
-                    <div class="step-number">2</div>
-                    <div class="step-content">
-                        <h4>View the Index</h4>
-                        <p>Click the floating toggle button (circular arrow icon) to open the sidebar. The extension automatically indexes all visible messages.</p>
-                    </div>
-                </div>
-
-                <div class="usage-step">
-                    <div class="step-number">3</div>
-                    <div class="step-content">
-                        <h4>Jump to Messages</h4>
-                        <p>Click any message in the sidebar list to jump directly to it in the chat. The message will be highlighted for easy visibility.</p>
-                    </div>
-                </div>
-
-                <div class="usage-step">
-                    <div class="step-number">4</div>
-                    <div class="step-content">
-                        <h4>Search and Filter</h4>
-                        <p>Use the search bar to find specific messages. Apply filters to narrow down by AI platform, date range, or pinned status.</p>
-                    </div>
-                </div>
-
-                <h3>Advanced Features</h3>
-
-                <h4>📎 Working with Attachments</h4>
-                <ul>
-                    <li>Messages with attachments show file type icons</li>
-                    <li>Image attachments display thumbnails</li>
-                    <li>Click an attachment to preview or download it</li>
-                    <li>Supported types: images, PDFs, code files, documents</li>
-                </ul>
-
-                <h4>🤖 Premium Features (Requires API Key)</h4>
-                <p>To use premium NLP features:</p>
-                <ol>
-                    <li>Click the settings icon in the sidebar</li>
-                    <li>Navigate to "Premium Features" section</li>
-                    <li>Enter your OpenAI or Anthropic API key</li>
-                    <li>Enable "Summarization" or "Auto-Tagging"</li>
-                </ol>
-
-                <p><strong>Summarization:</strong> Generate concise titles and summaries for entire chats or individual messages.</p>
-                <p><strong>Auto-Tagging:</strong> Automatically classify messages with topical tags and intent labels (summarize, debug, generate, translate, analyze, refactor).</p>
-
-                <h4>💾 Export and Import</h4>
-                <ul>
-                    <li>Export pinned messages to JSON or CSV format</li>
-                    <li>Import previously exported data</li>
-                    <li>Useful for backup and migration</li>
-                </ul>
-
-                <h3>Privacy &amp; Security</h3>
-                <div class="info-box">
-                    <strong>🔒 Your Data is Safe:</strong>
-                    <ul>
-                        <li><strong>Local-First:</strong> By default, nothing leaves your device</li>
-                        <li><strong>No Automatic Storage:</strong> Messages are only saved when you explicitly pin them</li>
-                        <li><strong>Your API Keys:</strong> Premium features use your own API keys - we never see your content</li>
-                        <li><strong>Minimal Permissions:</strong> Extension only accesses supported AI chat pages</li>
-                        <li><strong>Open Source:</strong> All code is available for review</li>
-                    </ul>
-                </div>
-
-                <h3>Keyboard Shortcuts</h3>
-                <div class="shortcuts">
-                    <div class="shortcut-item">
-                        <kbd>Ctrl/Cmd + Shift + N</kbd>
-                        <span>Toggle Sidebar</span>
-                    </div>
-                    <div class="shortcut-item">
-                        <kbd>Ctrl/Cmd + F</kbd>
-                        <span>Focus Search (when sidebar open)</span>
-                    </div>
-                    <div class="shortcut-item">
-                        <kbd>Esc</kbd>
-                        <span>Close Sidebar</span>
-                    </div>
-                    <div class="shortcut-item">
-                        <kbd>↑/↓</kbd>
-                        <span>Navigate Message List</span>
-                    </div>
-                    <div class="shortcut-item">
-                        <kbd>Enter</kbd>
-                        <span>Jump to Selected Message</span>
-                    </div>
-                </div>
-
-                <h3>Troubleshooting</h3>
-                <div class="troubleshooting">
-                    <details>
-                        <summary>Sidebar doesn't appear</summary>
-                        <p>Make sure you're on a supported AI platform page. Try refreshing the page or checking if the extension is enabled in chrome://extensions/</p>
-                    </details>
-                    <details>
-                        <summary>Messages aren't indexed</summary>
-                        <p>The page structure may have changed. Check the console for errors or try the "Rescan" button in settings.</p>
-                    </details>
-                    <details>
-                        <summary>Jump to message doesn't work</summary>
-                        <p>If the exact selector fails, the extension tries fuzzy matching. For heavily modified pages, this may not always succeed.</p>
-                    </details>
-                    <details>
-                        <summary>Premium features not working</summary>
-                        <p>Verify your API key is correctly entered and has sufficient credits. Check the console for API errors.</p>
-                    </details>
-                </div>
+│   ├── text.js            # Message to plain text
+│   ├── store.js           # Merges partial views into one ordered index
+│   └── scroll.js          # Walks the chat, seeks to a message
+├── ui/                    # Sidebar, popup and settings
+└── icons/</pre>
+                <p>Browse the code on <a href="https://github.com/Varun1723/Prompt-Navigator">GitHub</a>.</p>
             </section>
         </div>
 

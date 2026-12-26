@@ -1,115 +1,429 @@
-// content.js - v3.5 BRANDED UPDATE
-function debounce(func, wait) {
-  let timeout;
-  return function executedFunction(...args) {
-    const later = () => { clearTimeout(timeout); func(...args); };
-    clearTimeout(timeout);
-    timeout = setTimeout(later, wait);
-  };
-}
-console.log('[PN] Content script v3.5 - BRANDED');
-const ICONS = {
-  image: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>`,
-  pdf: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>`,
-  code: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>`,
-  document: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#8b5cf6" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>`
-};
-class PromptNavigator {
-  constructor() {
-    this.adapter = null; this.index = []; this.debouncedBuildIndex = debounce(this.buildIndex.bind(this), 750);
-    this.observer = null; this.currentUrl = window.location.href; this.isDarkMode = false;
-    setTimeout(() => { this.init(); }, 2000);
-  }
-  async init() {
-    const host = window.location.hostname;
-    if (host.includes('chatgpt.com')) this.adapter = new ChatGPTAdapter();
-    else if (host.includes('gemini.google.com')) this.adapter = new GeminiAdapter();
-    else if (host.includes('perplexity.ai')) this.adapter = new PerplexityAdapter();
-    else return;
-    chrome.storage.local.get(['darkMode'], (result) => { this.isDarkMode = result.darkMode || false; });
-    this.injectSidebar(); this.buildIndex(); this.startObserver(); this.startUrlWatcher(); this.createContextMenu();
-  }
-  startUrlWatcher() { setInterval(() => { if (this.currentUrl !== window.location.href) { this.currentUrl = window.location.href; if (this.adapter.resetTracking) this.adapter.resetTracking(); this.index = []; this.debouncedBuildIndex(); if (this.observer) this.observer.disconnect(); this.startObserver(); } }, 1000); }
-  startObserver() { const targetNode = document.querySelector(this.adapter.containerSelector) || document.body; const config = { childList: true, subtree: true }; this.observer = new MutationObserver(() => this.debouncedBuildIndex()); this.observer.observe(targetNode, config); }
-  
-  injectSidebar() {
-    if (document.getElementById('pn-sidebar')) return;
-    
-    // UPDATED: Use Image Icon
-    const toggle = document.createElement('div'); 
-    toggle.id = 'pn-toggle'; 
-    const iconUrl = chrome.runtime.getURL('icons/icon48.png');
-    toggle.innerHTML = `<img src="${iconUrl}" style="width: 32px; height: 32px; display: block; border-radius: 50%;">`;
-    document.body.appendChild(toggle);
+// content.js - connects the site adapter, the message store and the sidebar.
+(() => {
+  const PN = globalThis.PN;
+  const adapter = PN.pickAdapter(location.hostname);
+  if (!adapter) return;
 
-    const sidebar = document.createElement('div'); sidebar.id = 'pn-sidebar'; sidebar.className = 'pn-hidden';
-    sidebar.innerHTML = `
-      <div class="pn-header"><h3>Prompt Navigator</h3><div class="pn-header-buttons"><button id="pn-settings-btn" title="Premium Service">🔑</button><button id="pn-theme-toggle" title="Toggle Theme">🌓</button><button id="pn-close" title="Close">✕</button></div></div>
-      <div class="pn-stats"><span id="pn-count">0 messages</span><button id="pn-refresh">🔄</button></div>
-      <div class="pn-list-container"><div id="pn-list"></div></div>
-      <div class="pn-settings-panel pn-hidden" id="pn-settings-panel">
-        <div class="pn-settings-header"><button id="pn-settings-back-btn">← Back</button><h3>Premium Service</h3></div>
-        <div class="pn-settings-content">
-          <div class="pn-form-group"><label>AI Provider</label><select id="pn-provider-select"><option value="gemini">Google Gemini</option><option value="openai">OpenAI (GPT-3.5)</option></select></div>
-          <div class="pn-form-group"><label id="pn-key-label">Gemini API Key</label><input type="password" id="pn-api-key" placeholder="Paste Key Here..."><button id="pn-api-key-save">Save Key</button></div>
-          <div id="pn-help-text" style="margin-top:15px;font-size:12px;color:var(--pn-text-secondary);line-height:1.5;"></div>
-        </div>
-      </div>`;
-    document.body.appendChild(sidebar);
-    toggle.addEventListener('click', () => sidebar.classList.toggle('pn-hidden'));
-    document.getElementById('pn-close').addEventListener('click', () => sidebar.classList.add('pn-hidden'));
-    document.getElementById('pn-refresh').addEventListener('click', () => { if (this.adapter.resetTracking) this.adapter.resetTracking(); this.index = []; this.buildIndex(); });
-    document.getElementById('pn-theme-toggle').addEventListener('click', () => { this.isDarkMode = !this.isDarkMode; sidebar.classList.toggle('pn-dark-theme', this.isDarkMode); chrome.storage.local.set({ darkMode: this.isDarkMode }); });
-    if (this.isDarkMode) sidebar.classList.add('pn-dark-theme');
-    this.attachSettingsListeners();
-  }
-  
-  attachSettingsListeners() {
-    const settingsPanel = document.getElementById('pn-settings-panel'), listContainer = document.getElementById('pn-list-container'), providerSelect = document.getElementById('pn-provider-select'), keyLabel = document.getElementById('pn-key-label'), keyInput = document.getElementById('pn-api-key'), helpText = document.getElementById('pn-help-text');
-    document.getElementById('pn-settings-btn').onclick = () => { settingsPanel.classList.remove('pn-hidden'); listContainer.classList.add('pn-hidden'); this.loadSettings(); };
-    document.getElementById('pn-settings-back-btn').onclick = () => { settingsPanel.classList.add('pn-hidden'); listContainer.classList.remove('pn-hidden'); };
-    const updateUI = (provider) => {
-      if (provider === 'openai') { keyLabel.textContent = 'OpenAI API Key'; keyInput.placeholder = 'sk-...'; helpText.innerHTML = `<p>1. Go to <a href="https://platform.openai.com/api-keys" target="_blank" style="color:var(--pn-primary)">OpenAI Platform</a>.</p><p>2. Create a new secret key.</p><p>3. Paste it here.</p>`; }
-      else { keyLabel.textContent = 'Gemini API Key'; keyInput.placeholder = 'AIzaSy...'; helpText.innerHTML = `<p>1. Go to <a href="https://aistudio.google.com/app/apikey" target="_blank" style="color:var(--pn-primary)">Google AI Studio</a>.</p><p>2. Create API Key.</p><p>3. Paste it here.</p>`; }
+  // A tab that is loading while the extension installs is injected twice: by
+  // the manifest and by background.js. Two copies would fight over scrolling.
+  if (PN.running) return;
+  PN.running = true;
+
+  // Remove what an older copy of the extension left in the page.
+  document.querySelectorAll('prompt-navigator, #pn-sidebar, #pn-toggle, #pn-context-menu').forEach((el) => el.remove());
+
+  // After an update Chrome cuts old content scripts off from the extension.
+  const alive = () => !!(chrome.runtime && chrome.runtime.id);
+
+  // Runs during a burst as well as after it, so streaming answers show up.
+  function throttle(fn, ms) {
+    let timer = 0;
+    let last = 0;
+    return () => {
+      if (timer) return;
+      timer = setTimeout(() => { timer = 0; last = Date.now(); fn(); }, Math.max(0, ms - (Date.now() - last)));
     };
-    providerSelect.addEventListener('change', (e) => updateUI(e.target.value));
-    document.getElementById('pn-api-key-save').onclick = () => { chrome.storage.local.set({ 'pn_provider': providerSelect.value, 'pn_api_key': keyInput.value }, () => alert('Key Saved!')); };
   }
-  loadSettings() { chrome.storage.local.get(['pn_provider', 'pn_api_key'], (r) => { const provider = r.pn_provider || 'gemini'; document.getElementById('pn-provider-select').value = provider; document.getElementById('pn-api-key').value = r.pn_api_key || ''; document.getElementById('pn-provider-select').dispatchEvent(new Event('change')); }); }
-  async runSummarization(msg) {
-    const { pn_api_key, pn_provider } = await chrome.storage.local.get(['pn_api_key', 'pn_provider']);
-    if (!pn_api_key) return document.getElementById('pn-settings-btn').click();
-    const previewEl = document.getElementById(`preview-${msg.id}`), original = previewEl.innerHTML;
-    previewEl.innerHTML = `<span style="color:#eab308">Generating...</span>`;
-    try { const res = await chrome.runtime.sendMessage({ type: 'NLP_REQUEST', data: { text: msg.fullText, apiKey: pn_api_key, provider: pn_provider || 'gemini' }}); if (res.success) previewEl.textContent = res.result.summary; else throw new Error(res.error); }
-    catch (e) { previewEl.innerHTML = original; alert("Error: " + e.message); }
-  }
-  createContextMenu() { const menu = document.createElement('div'); menu.id = 'pn-context-menu'; menu.className = 'pn-context-menu'; document.body.appendChild(menu); document.addEventListener('click', () => menu.style.display = 'none'); }
-  showContextMenu(x, y, msg) { const menu = document.getElementById('pn-context-menu'); menu.innerHTML = `<button id="pn-ctx-summarize">✨ Generate Title (AI)</button>`; menu.style.display = 'block'; menu.style.left = `${x}px`; menu.style.top = `${y}px`; document.getElementById('pn-ctx-summarize').onclick = () => { this.runSummarization(msg); menu.style.display = 'none'; }; }
-  buildIndex() {
-    const messageNodes = document.querySelectorAll(this.adapter.messageSelector), newIndex = [];
-    Array.from(messageNodes).forEach((node, idx) => {
+
+  class Navigator {
+    constructor() {
+      this.stores = new Map(); // conversation id -> MessageStore, for this tab only
+      this.tick = 0;
+      this.scan = null;
+      this.prefs = { autoLoad: false, dark: undefined, open: false };
+      this.allTitles = {};
+      this.panel = new PN.Panel({
+        logo: chrome.runtime.getURL('icons/icon48.png'),
+        settingsUrl: chrome.runtime.getURL('ui/options.html'),
+        on: {
+          toggle: (open) => this.setOpen(open, true),
+          theme: () => this.toggleTheme(),
+          loadHistory: () => this.loadHistory(),
+          stopHistory: () => this.scan && this.scan.abort('stop'),
+          refresh: () => this.refresh(),
+          jump: (key) => this.jump(key),
+          copy: (key) => this.copy(key),
+          title: (key) => this.makeTitle(key)
+        }
+      });
+      this.start();
+    }
+
+    async start() {
+      const saved = await chrome.storage.local.get(['darkMode', 'pn_open', 'pn_autoload', 'pn_titles']);
+      this.prefs = { dark: saved.darkMode, open: !!saved.pn_open, autoLoad: saved.pn_autoload === true };
+      this.allTitles = saved.pn_titles || {};
+      this.applyTheme();
+      this.panel.mount();
+
+      this.update = throttle(() => this.index(), 350);
+      this.track = throttle(() => this.trackPosition(), 120);
+      this.observer = new MutationObserver(() => this.update());
+      this.observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+      this.onScroll = () => this.track();
+      document.addEventListener('scroll', this.onScroll, { capture: true, passive: true });
+      matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => this.applyTheme());
+      this.timer = setInterval(() => this.heartbeat(), 1000);
+
+      chrome.storage.onChanged.addListener((changes) => {
+        if (changes.darkMode) { this.prefs.dark = changes.darkMode.newValue; this.applyTheme(); }
+        if (changes.pn_autoload) this.prefs.autoLoad = changes.pn_autoload.newValue === true;
+        if (changes.pn_titles) { this.allTitles = changes.pn_titles.newValue || {}; this.render(); }
+      });
+      chrome.runtime.onMessage.addListener((msg, sender, reply) => {
+        if (msg.type === 'PN_TOGGLE') {
+          this.setOpen(msg.open === undefined ? !this.panel.open : msg.open, true);
+          return;
+        }
+        if (msg.type !== 'PN_STATUS') return;
+        const list = this.store.list();
+        const prompts = list.filter((m) => m.role === 'user').length;
+        reply({ label: adapter.label, prompts, replies: list.length - prompts, complete: this.store.complete });
+      });
+
+      this.switchTo(adapter.conversationId());
+      this.setOpen(this.prefs.open, false);
+    }
+
+    heartbeat() {
+      if (!alive()) return this.destroy();
+      this.panel.mount();
+      this.checkUrl();
+      // Catches state that changes without a DOM mutation, e.g. layout.
+      if (!document.hidden) this.update();
+    }
+
+    destroy() {
+      PN.running = false;
+      clearInterval(this.timer);
+      this.observer.disconnect();
+      document.removeEventListener('scroll', this.onScroll, { capture: true });
+      if (this.scan) this.scan.abort();
+      if (this.jumping) this.jumping.abort();
+      this.panel.destroy();
+    }
+
+    send(message) {
+      return alive()
+        ? chrome.runtime.sendMessage(message).catch((e) => ({ error: e.message }))
+        : Promise.resolve({ error: 'Reload this page to finish updating Prompt Navigator.' });
+    }
+    save(values) { if (alive()) chrome.storage.local.set(values); }
+
+    // ---- which conversation ----
+
+    checkUrl() {
+      const id = adapter.conversationId();
+      if (id !== this.id) this.switchTo(id);
+    }
+
+    switchTo(id) {
+      if (this.scan) this.scan.abort('switch');
+      if (this.jumping) this.jumping.abort();
+      this.holding = false;
+      this.pinnedAt = null;
+      // The address changes before the page swaps its messages. Remember what is
+      // mounted now so the old chat is not filed under the new one.
+      const first = this.id === undefined;
+      this.stale = new Set(first ? [] : this.collect().map((m) => m.key));
+      // A new chat only gains its address; its own messages are kept.
+      this.staleUntil = Date.now() + (this.id ? 8000 : 1500);
+      this.id = id;
+      this.autoTried = false;
+      this.fits = null;
+      const key = id || 'new';
+      if (!id) this.stores.delete(key);
+      if (!this.stores.has(key)) this.stores.set(key, new PN.MessageStore());
+      this.store = this.stores.get(key);
+      this.store.tail = null;
+      if (this.stores.size > 20) this.stores.delete(this.stores.keys().next().value);
+      this.render();
+      this.update();
+    }
+
+    // ---- reading the page ----
+
+    collect() {
+      try { return adapter.collect(); } catch (e) { console.warn('[Prompt Navigator]', e); return []; }
+    }
+
+    /** The scroller that holds `node` (default: the messages on screen). */
+    axis(node) {
+      const shown = this.mounted && this.mounted.find((m) => m.node.isConnected);
+      const sample = node || (shown && shown.node);
+      const last = this.lastAxis;
+      if (last && sample && last.usable(sample)) return last;
+      const el = PN.findScroller(adapter.scrollers, sample);
+      if (!last || last.el !== el) this.lastAxis = new PN.ScrollAxis(el);
+      return this.lastAxis;
+    }
+
+    /** Merge what is mounted into the store. */
+    ingest() {
+      this.checkUrl();
+      let messages = this.collect();
+      if (this.stale.size) {
+        const fresh = messages.filter((m) => !this.stale.has(m.key));
+        const swapped = fresh.length > 0 && fresh.length === messages.length;
+        if (swapped || Date.now() > this.staleUntil) this.stale = new Set();
+        else messages = fresh;
+      }
+      this.mounted = messages;
+      if (!messages.length) return { messages, changed: false, connected: true };
+      const axis = this.axis(messages[0].node);
+      const base = axis.distance;
+      const range = axis.range || 1;
+      const seen = ++this.tick;
+      for (const m of messages) {
+        m.seen = seen;
+        m.pos = Math.min(1, Math.max(0, (base + axis.offsetOf(m.node)) / range));
+      }
+      const result = this.store.ingest(messages, { atBottom: axis.atBottom, windowed: adapter.windowed });
+      return { messages, ...result };
+    }
+
+    index() {
+      if (!alive()) return this.destroy();
+      if (this.scan) return;
+      const { messages, changed } = this.ingest();
+      if (messages.length && !this.store.complete) this.checkFits();
+      if (changed || this.lastComplete !== this.store.complete) this.render();
+      this.trackPosition();
+      this.maybeAutoLoad();
+    }
+
+    // A chat without a scroll range has nothing further up. Require it to stay
+    // that way for a moment, because a long chat also starts out short.
+    checkFits() {
+      if (this.axis().range >= 8) { this.fits = null; return; }
+      if (!this.fits || this.fits.size !== this.store.size) this.fits = { size: this.store.size, since: Date.now() };
+      else if (Date.now() - this.fits.since > 1500) this.store.complete = true;
+    }
+
+    // Mark the message being read. Not while a jump is settling: the clicked
+    // message stays marked.
+    trackPosition() {
+      if (!this.panel.open || this.scan || this.holding || !this.mounted || !this.mounted.length) return;
+      const axis = this.axis();
+      // The clicked message stays marked until the reader scrolls away from it.
+      if (this.pinnedAt != null && Math.abs(axis.distance - this.pinnedAt) < 60) return;
+      this.pinnedAt = null;
+      let current = this.mounted[0];
+      for (const m of this.mounted) {
+        if (m.node.isConnected && axis.offsetOf(m.node) < axis.height * 0.4) current = m;
+      }
+      this.panel.setCurrent(current.key);
+    }
+
+    render() {
+      const prefix = `${adapter.id}/${this.id}/`;
+      const titles = {};
+      for (const [k, v] of Object.entries(this.allTitles)) if (k.startsWith(prefix)) titles[k.slice(prefix.length)] = v;
+      this.lastComplete = this.store.complete;
+      this.panel.update({
+        site: adapter.label,
+        messages: this.store.list(),
+        titles,
+        complete: this.store.complete,
+        hasChat: !!this.id,
+        history: this.scan ? 'loading' : this.store.complete || !this.store.size ? 'none' : 'available'
+      });
+    }
+
+    // ---- full history ----
+
+    // Off unless the reader switched it on in Settings: loading scrolls the
+    // page, so by default it waits for the "Load all" button.
+    maybeAutoLoad() {
+      if (!this.prefs.autoLoad || !this.panel.open || this.autoTried || document.hidden) return;
+      if (this.store.complete || !this.store.size || this.stale.size || adapter.isBusy()) return;
+      if (this.holding || this.axis().range < 8) return;
+      this.autoTried = true;
+      this.loadHistory();
+    }
+
+    loadHistory() {
+      if (this.scan || !this.mounted || !this.mounted.length) return this.scanDone;
+      if (adapter.isBusy()) return this.panel.toast('Wait for the current answer to finish, then load the history.');
+      this.scanDone = this.walk();
+      return this.scanDone;
+    }
+
+    async walk() {
+      const scan = (this.scan = new AbortController());
+      const { signal } = scan;
+      const store = this.store;
+
+      // Remember the reading position so it can be put back afterwards.
+      const axis = this.axis();
+      const wasAtBottom = axis.atBottom;
+      const anchor = this.mounted.find((m) => axis.offsetOf(m.node) + m.node.offsetHeight > 0) || this.mounted[0];
+      const offset = axis.offsetOf(anchor.node);
+
+      // The reader always wins: any real scroll input ends the walk.
+      const yieldToReader = (e) => {
+        if (!e.isTrusted || this.panel.contains(e)) return;
+        if (e.type === 'keydown' && !/^(Arrow|Page|Home|End| )/.test(e.key)) return;
+        scan.abort('reader');
+      };
+      const inputs = ['wheel', 'touchmove', 'pointerdown', 'keydown'];
+      inputs.forEach((t) => addEventListener(t, yieldToReader, { capture: true, passive: true }));
+
+      store.beginScan();
+      this.render();
+      this.panel.setProgress(0, store.size);
+      let result;
       try {
-        if (this.adapter.isValidMessage && !this.adapter.isValidMessage(node)) return;
-        const role = this.adapter.extractRole(node), preview = this.adapter.extractPreview(node), attachment = this.adapter.extractAttachments(node);
-        if (!preview || preview.length < 3) return;
-        newIndex.push({ id: `msg-${idx}-${Date.now()}`, role, preview, attachment, fullText: node.textContent || '', node, serialNo: role === 'user' ? (newIndex.filter(m => m.role === 'user').length + 1) : null });
-      } catch (err) { console.error(err); }
-    });
-    if (newIndex.length === 0 && this.index.length > 0 && this.currentUrl === window.location.href) return;
-    this.index = newIndex; this.renderList();
+        result = await PN.walkToStart({
+          signal,
+          axis: () => this.axis(),
+          ingest: () => (signal.aborted ? { messages: [], connected: true } : this.ingest()),
+          progress: (fraction) => {
+            this.panel.update({ messages: store.list() });
+            this.panel.setProgress(fraction, store.size);
+          },
+          topWaitMs: adapter.topWaitMs,
+          rearmTop: adapter.rearmTop,
+          leap: !adapter.windowed
+        });
+      } catch (e) {
+        console.warn('[Prompt Navigator]', e);
+        result = 'stalled';
+      }
+      inputs.forEach((t) => removeEventListener(t, yieldToReader, { capture: true }));
+      store.endScan(result === 'complete');
+
+      // Put the view back, unless the reader has taken over or picked a message.
+      const moved = signal.reason === 'reader' || signal.reason === 'jump';
+      if (this.store === store && !moved) await this.restore(wasAtBottom, anchor.key, offset);
+      if (this.scan === scan) this.scan = null;
+      if (result === 'stalled') this.panel.toast('The page stopped loading older messages. Try again in a moment.');
+      this.render();
+      if (!moved) {
+        this.trackPosition();
+        this.panel.revealCurrent();
+      }
+      return result;
+    }
+
+    async restore(toBottom, key, offset) {
+      if (toBottom) {
+        for (let i = 0; i < 2; i++) {
+          this.axis().set(this.axis().range);
+          await PN.settle(this.axis().el);
+        }
+        return;
+      }
+      const hit = await this.seek(key, new AbortController().signal);
+      if (hit) this.axis().set(this.axis().distance + this.axis().offsetOf(hit.node) - offset);
+    }
+
+    async refresh() {
+      if (this.scan) return;
+      this.store = new PN.MessageStore();
+      this.stores.set(this.id || 'new', this.store);
+      this.fits = null;
+      this.autoTried = true;
+      this.index();
+      this.render();
+      if (this.axis().range >= 8) await this.loadHistory();
+    }
+
+    // ---- actions ----
+
+    setOpen(open, focus) {
+      this.panel.setOpen(open, focus);
+      if (open !== this.prefs.open) this.save({ pn_open: open });
+      this.prefs.open = open;
+      if (open) { this.render(); this.update(); }
+    }
+
+    isDark() {
+      if (typeof this.prefs.dark === 'boolean') return this.prefs.dark;
+      return matchMedia('(prefers-color-scheme: dark)').matches;
+    }
+    applyTheme() { this.panel.setTheme(this.isDark()); }
+    toggleTheme() {
+      this.prefs.dark = !this.isDark();
+      this.applyTheme();
+      this.save({ darkMode: this.prefs.dark });
+    }
+
+    seek(key, signal) {
+      return PN.seek({ axis: () => this.axis(), ingest: () => this.ingest(), store: this.store, key, signal });
+    }
+
+    /** Go to a message: the reason this extension exists. */
+    async jump(key) {
+      if (!key) return;
+      // A click beats a history load that is still running.
+      if (this.scan) { this.scan.abort('jump'); await this.scanDone; }
+      if (this.jumping) this.jumping.abort();
+      const { signal } = (this.jumping = new AbortController());
+      this.holding = true;
+      this.panel.setCurrent(key);
+
+      const find = () => { const m = this.collect().find((x) => x.key === key); return m && m.node; };
+      let node = find();
+      if (!node) {
+        const hit = await this.seek(key, signal);
+        node = hit && hit.node;
+      }
+      if (signal.aborted) return;
+      if (!node) {
+        this.holding = false;
+        return this.panel.toast('That message is no longer in this chat.');
+      }
+      const axisOf = (n) => this.axis(n);
+      PN.announce(node);
+      PN.place(axisOf, node);
+      this.flash(node);
+      // Stay on it while the page settles; ends early if the reader scrolls.
+      await PN.keepInView({ axis: axisOf, resolve: find, signal });
+      if (signal.aborted) return;
+      this.holding = false;
+      this.ingest();
+      this.pinnedAt = this.axis().distance;
+    }
+
+    // The Web Animations API leaves the site's own styles untouched.
+    flash(node) {
+      const ring = { outlineOffset: '4px', borderRadius: '10px' };
+      node.animate([
+        { outline: '3px solid rgb(59 130 246 / .95)', ...ring },
+        { outline: '3px solid rgb(59 130 246 / .95)', ...ring, offset: 0.35 },
+        { outline: '3px solid rgb(59 130 246 / 0)', ...ring }
+      ], { duration: 1600, easing: 'ease-out' });
+    }
+
+    async copy(key) {
+      const msg = this.store.map.get(key);
+      if (!msg) return;
+      try {
+        await navigator.clipboard.writeText(msg.text);
+        this.panel.toast('Copied.');
+      } catch {
+        this.panel.toast('The browser blocked copying. Click the page once and try again.');
+      }
+    }
+
+    async makeTitle(key) {
+      const msg = this.store.map.get(key);
+      if (!msg) return;
+      const id = `${adapter.id}/${this.id}/${key}`;
+      this.panel.toast('Writing a title…');
+      const res = await this.send({ type: 'PN_TITLE', text: msg.text.slice(0, 4000) });
+      if (res && res.needsKey) {
+        this.panel.showSettings(true);
+        return this.panel.toast('Add your OpenAI or Gemini API key to generate titles.');
+      }
+      if (!res || res.error) return this.panel.toast(`No title: ${(res && res.error) || 'no response'}`);
+      this.allTitles = Object.fromEntries(Object.entries({ ...this.allTitles, [id]: res.title }).slice(-500));
+      this.save({ pn_titles: this.allTitles });
+      this.panel.toast('Title added.');
+      this.render();
+    }
   }
-  renderList() {
-    const listEl = document.getElementById('pn-list'), countEl = document.getElementById('pn-count'); if (!listEl) return;
-    const userCount = this.index.filter(m => m.role === 'user').length, aiCount = this.index.filter(m => m.role === 'assistant').length; countEl.textContent = `${userCount} prompts • ${aiCount} replies`;
-    if (this.index.length === 0) return listEl.innerHTML = '<div class="pn-empty">No messages found</div>';
-    listEl.innerHTML = this.index.map(msg => {
-      const roleClass = msg.role === 'user' ? 'pn-user' : 'pn-ai', icon = msg.attachment ? ICONS[msg.attachment] || '' : '', serialDisplay = msg.role === 'user' ? `<span class="pn-serial">#${msg.serialNo}</span>` : '';
-      return `<div class="pn-item ${roleClass} pn-jump-item" data-id="${msg.id}"><div class="pn-item-header">${serialDisplay}${icon ? `<span class="pn-icon">${icon}</span>` : ''}<span class="pn-role">${msg.role === 'user' ? '👤 You' : '🤖 AI'}</span></div><div class="pn-preview" id="preview-${msg.id}">${this.escapeHtml(msg.preview)}</div></div>`;
-    }).join('');
-    listEl.querySelectorAll('.pn-item').forEach(item => { item.addEventListener('click', () => this.jumpToMessage(item.getAttribute('data-id'))); item.addEventListener('contextmenu', (e) => { e.preventDefault(); const msg = this.index.find(m => m.id === item.getAttribute('data-id')); if (msg) this.showContextMenu(e.pageX, e.pageY, msg); }); });
-  }
-  jumpToMessage(id) { const msg = this.index.find(m => m.id === id); if (!msg || !msg.node) return; msg.node.scrollIntoView({ behavior: 'smooth', block: 'center' }); msg.node.style.transition = 'background-color 0.3s ease'; msg.node.style.backgroundColor = 'rgba(59, 130, 246, 0.2)'; setTimeout(() => { msg.node.style.backgroundColor = ''; }, 2000); }
-  escapeHtml(text) { const div = document.createElement('div'); div.textContent = text; return div.innerHTML; }
-}
-const nav = new PromptNavigator();
+
+  new Navigator();
+})();

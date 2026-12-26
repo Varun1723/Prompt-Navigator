@@ -1,13 +1,20 @@
 {
   "manifest_version": 3,
   "name": "Prompt Navigator: AI Chat Index & Navigation Tool",
-  "version": "3.1.1",
-  "description": "Instantly navigate long conversations on ChatGPT, Gemini, and Perplexity. Automatically indexes prompts and detects attachments.",
-  "permissions": ["storage"],
+  "version": "4.0.0",
+  "description": "Index, search and jump through long chats on ChatGPT, Claude, Gemini and Perplexity. Lists the whole conversation.",
+  "minimum_chrome_version": "111",
+  "permissions": [
+    "storage",
+    "scripting"
+  ],
   "host_permissions": [
     "https://chatgpt.com/*",
     "https://gemini.google.com/*",
     "https://www.perplexity.ai/*"
+  ],
+  "optional_host_permissions": [
+    "https://claude.ai/*"
   ],
   "background": {
     "service_worker": "background.js"
@@ -20,22 +27,47 @@
         "https://www.perplexity.ai/*"
       ],
       "js": [
+        "lib/text.js",
+        "lib/store.js",
+        "lib/scroll.js",
         "adapters/base.js",
         "adapters/chatgpt.js",
+        "adapters/claude.js",
         "adapters/gemini.js",
         "adapters/perplexity.js",
+        "ui/panel-styles.js",
+        "ui/panel.js",
         "content.js"
       ],
-      "css": ["ui/sidebar.css"],
-      "run_at": "document_end"
+      "run_at": "document_idle"
     }
   ],
   "web_accessible_resources": [
     {
-      "resources": ["icons/icon48.png"],
-      "matches": ["<all_urls>"]
+      "resources": [
+        "icons/icon48.png",
+        "ui/options.html"
+      ],
+      "matches": [
+        "https://chatgpt.com/*",
+        "https://claude.ai/*",
+        "https://gemini.google.com/*",
+        "https://www.perplexity.ai/*"
+      ]
     }
   ],
+  "commands": {
+    "toggle-sidebar": {
+      "suggested_key": {
+        "default": "Alt+Shift+P"
+      },
+      "description": "Open or close the sidebar"
+    }
+  },
+  "options_ui": {
+    "page": "ui/options.html",
+    "open_in_tab": false
+  },
   "action": {
     "default_popup": "ui/popup.html",
     "default_icon": {

@@ -1,51 +1,51 @@
 # Privacy Policy - Prompt Navigator
 
-**Last Updated:** 2026-01-16
+**Last Updated:** 2026-12-26
 
 ## 1. Introduction
-Prompt Navigator ("the Extension") is committed to protecting user privacy. This Privacy Policy explains our **local-first** philosophy. Unlike many extensions, Prompt Navigator is designed so that your sensitive AI conversations and configuration data **never leave your local machine** unless you explicitly direct the extension to send a specific prompt to your chosen AI provider.
+Prompt Navigator ("the Extension") is **local-first**. Your AI conversations are read in your own browser to build a navigation list and **never leave your device**, unless you ask the Extension to generate a title for a specific prompt using your own API key.
 
 ## 2. Data Collection
-We do **not** collect, store, or transmit any personal data to the developer or any third-party servers managed by the developer.
+We do **not** collect, store, or transmit any personal data to the developer or to any server managed by the developer.
 
-- **Chat Content.** The extension reads the active chat messages on supported platforms (ChatGPT, Gemini, Perplexity) solely to build a navigation index. This data is processed in your browser's temporary memory (RAM) and is wiped when the tab is closed.
-- **Personal Information.** We do not collect names, email addresses, IP addresses, or browsing history.
+- **Chat content.** The Extension reads the chat that is open on a supported site (ChatGPT, Gemini, Perplexity and, if you turn it on, Claude) to build the list and search it. When you ask it to list a whole chat, it scrolls the page up to the first message and back. Messages are kept in memory only and are gone when the tab is closed or reloaded.
+- **Personal information.** We do not collect names, email addresses, IP addresses, or browsing history. There are no analytics.
 
 ## 3. Data Storage
-All persistent data is stored locally using `chrome.storage.local`, a secure storage area within your browser that is not accessible to other websites or extensions.
+The following is stored on your device with `chrome.storage.local`. It is not synced to other devices.
 
-- **API Keys.** User-provided API keys (OpenAI or Google Gemini) are stored locally on your device.
-- **User Preferences.** Settings such as Dark Mode, sidebar visibility, and adapter settings are stored locally to ensure a consistent experience across sessions.
-- **No Cloud Sync by Default.** By default, your data is not synced to Google’s servers; it remains on the device where the extension is installed unless you enable browser-level sync explicitly.
+- **API keys** you enter for OpenAI or Google Gemini.
+- **Generated titles**, together with the identifier of the chat and message they belong to (the 500 most recent).
+- **Preferences**: theme, whether the sidebar is open, whether whole chats load automatically, and the chosen title provider.
+
+Chat messages are never written to storage.
 
 ## 4. Third-Party Services (AI Providers)
-The Extension offers an optional **"Generate Title"** feature that utilizes third-party AI models.
+The optional **"Generate a title"** feature uses an AI provider you choose.
 
-- **API Transmission.** If you provide an API key and request a "Title Generation," the Extension sends **only the text of that specific prompt** directly to the provider you selected (OpenAI or Google Gemini).
-- **Provider Policies.** These requests are governed by the privacy policies of the selected provider:
-  - OpenAI Privacy Policy: https://openai.com/policies/privacy  
-  - Google Privacy Policy: https://policies.google.com/privacy
-- **No Interception.** Prompt Navigator acts as a direct browser-based client. We do **not** log, intercept, or view the data sent to or received from these APIs.
+- **What is sent.** When you click the title button on a prompt, the text of **that prompt only** (up to 4,000 characters) is sent directly from your browser to the selected provider, with your API key.
+- **Provider policies.** These requests are governed by the provider's own policy:
+  - OpenAI: https://openai.com/policies/privacy
+  - Google: https://policies.google.com/privacy
+- We do **not** log, intercept, or view these requests.
 
 ## 5. Justification of Permissions
-To provide the functionality described, the Extension requires the following permissions:
+- **`storage`**: saves the items listed in section 3 on your device.
+- **`scripting`**: starts the sidebar on Claude after you turn it on, and in supported tabs that are already open when the Extension is installed or updated.
+- **Access to `chatgpt.com`, `gemini.google.com` and `www.perplexity.ai`**: needed to read the open chat and show the sidebar.
+- **Optional access to `claude.ai`**: requested only when you click "Turn on" next to Claude. You can withdraw it at any time on Chrome's extension details page.
 
-- **`storage`**: Required to save API keys and theme/preferences locally.
-- **Host permissions** (for supported AI pages, e.g., `https://chat.openai.com/*`, `https://gemini.google.com/*`, `https://perplexity.ai/*`): Required so content scripts can read message structure and detect file attachments to build the local navigation index.
-
-> The extension does **not** request broad `"<all_urls>"` host permissions. It only requests access to the specific AI chat domains it supports.
+The Extension does **not** request access to all websites.
 
 ## 6. Security
-We follow industry-standard best practices for Chrome extension development to help ensure local data security. Because we do not maintain a central database of user chat data, there is no risk of a centralized data breach affecting your indexed content held by the extension.
+Settings open inside the sidebar, in a frame that shows the Extension's own page. The chat site cannot read that frame, so it cannot observe an API key being typed. Because there is no central database, there is no central store of user data that could be breached.
 
 ## 7. User Controls & Data Deletion
-- You may disable features or clear stored data at any time via the extension UI.
-- Uninstalling the extension will remove all locally stored data created by the extension from `chrome.storage.local` on that device.
+- **Settings > Delete all stored data** removes everything listed in section 3.
+- Uninstalling the Extension also removes all of its stored data from that device.
 
 ## 8. Changes to This Policy
-We may update this Privacy Policy occasionally to reflect functional changes or legal/regulatory requirements. Any changes will be indicated by an updated **Last Updated** date at the top of this document. We encourage users to check this page periodically.
+We may update this policy to reflect functional changes or legal requirements. The **Last Updated** date shows when it last changed.
 
 ## 9. Contact
-If you have questions or concerns about this Privacy Policy, please open an issue on the project’s GitHub repository: [Github Issues](https://github.com/Varun1723/Prompt-Navigator/issues)
-
-
+Questions or concerns: please open an issue on [GitHub](https://github.com/Varun1723/Prompt-Navigator/issues).

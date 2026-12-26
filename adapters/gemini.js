@@ -1,141 +1,83 @@
-// gemini.js - v3.0 FINAL - VANISHING FIX + ONLY USER PROMPTS TRACKED
-// This version PERMANENTLY tracks user prompts and fixes vanishing issue
+// gemini.google.com
+//
+// Three forms are in use (all measured on live pages, 2026-12-25):
+//  1. App: <user-query> and <model-response> elements per turn.
+//  2. Shared chats: <user-query> with the reply in <response-container>.
+//  3. Newer design, served on some loads: <section data-test-id="user-query">
+//     and <section data-test-id="model-response">.
+// Older turns load when the top is reached and then stay in the page.
+(() => {
+  const PN = globalThis.PN;
+  const IMAGES = 'generated-image img, single-image img';
+  const USERS = ['user-query', 'section[data-test-id="user-query"]'];
+  const REPLIES = ['model-response', 'section[data-test-id="model-response"]', 'response-container'];
 
-class GeminiAdapter extends BaseAdapter {
-  constructor() {
-    super();
-    this.platformName = 'gemini';
-    this.seenMessages = new Set();
-    
-    // CRITICAL: Use body as container - most stable
-    this.containerSelector = 'body';
-    
-    // ENHANCED SELECTORS: Target BOTH conversation-turn AND individual messages
-    this.messageSelector = [
-      'conversation-turn[data-message-author-role]',  // Conversation turns with role
-      'message-content',                               // Individual message content
-      '[data-message-author-role="user"]',            // Explicit user messages
-      '[data-message-author-role="model"]',           // Explicit model messages
-      'div[class*="user-query"]',                     // User query divs
-      'div[class*="model-response"]'                  // Model response divs
-    ].join(', ');
-  }
+  class GeminiAdapter extends PN.BaseAdapter {
+    id = 'gemini';
+    label = 'Gemini';
+    hosts = ['gemini.google.com'];
+    scrollers = ['[data-test-id="chat-history-container"]', 'infinite-scroller.chat-history', '[data-chat-scrollport]'];
+    busy = 'model-response [aria-busy="true"], section[data-test-id="model-response"][data-turn-status]:not([data-turn-status="settled"])';
+    windowed = false;
+    topWaitMs = 1500;
+    rearmTop = true;
 
-  extractRole(node) {
-    // METHOD 1: Direct attribute check
-    const directRole = node.getAttribute('data-message-author-role');
-    if (directRole === 'user') return 'user';
-    if (directRole === 'model') return 'assistant';
-    
-    // METHOD 2: Parent check
-    const parent = node.closest('[data-message-author-role]');
-    if (parent) {
-      const parentRole = parent.getAttribute('data-message-author-role');
-      if (parentRole === 'user') return 'user';
-      if (parentRole === 'model') return 'assistant';
+    conversationId() {
+      const path = location.pathname;
+      const match = path.match(/\/gem\/[^/]+\/([\w-]+)/) || path.match(/\/app\/([\w-]+)/) || path.match(/\/share\/([\w-]+)/);
+      return match ? match[1] : null;
     }
-    
-    // METHOD 3: Class name check
-    const classList = node.className || '';
-    if (classList.includes('user-query') || classList.includes('user')) return 'user';
-    if (classList.includes('model-response') || classList.includes('model')) return 'assistant';
-    
-    // METHOD 4: Parent class check
-    if (node.closest('.user-query-container')) return 'user';
-    if (node.closest('.model-response-container')) return 'assistant';
-    
-    // METHOD 5: Content pattern (fallback)
-    const text = node.textContent?.trim() || '';
-    if (text.length < 200 && text.endsWith('?')) return 'user';
-    
-    // DEFAULT: Try to detect by siblings/position
-    const prevSibling = node.previousElementSibling;
-    if (prevSibling) {
-      const prevRole = prevSibling.getAttribute('data-message-author-role');
-      // Alternate between user and assistant
-      return prevRole === 'user' ? 'assistant' : 'user';
+
+    collect() {
+      const users = this.queryFirst(USERS);
+      const userSelector = USERS.join(',');
+      const parts = [
+        ...users.map((node) => ({ user: true, node })),
+        ...this.queryFirst(REPLIES).map((node) => ({ node }))
+      ].sort((a, b) => (a.node.compareDocumentPosition(b.node) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
+
+      const seen = new Map();
+      const unique = (key) => {
+        const n = (seen.get(key) || 0) + 1;
+        seen.set(key, n);
+        return n > 1 ? `${key}#${n}` : key;
+      };
+      let fromQuery = 'start';
+      return parts.map(({ user, node }) => {
+        const els = user ? this.queryEls(node) : this.answerEls(node);
+        const text = user
+          ? els.map((el) => PN.toText(el, { keepNewlines: true })).join('\n').trim()
+          : this.textOf(els);
+        if (user) fromQuery = PN.hash(text.slice(0, 400));
+        return this.message({
+          key: unique(`${user ? 'u' : 'a'}-${this.turnId(node, userSelector) || fromQuery}`),
+          role: user ? 'user' : 'assistant',
+          node: els[0] || node,
+          text,
+          attachments: user ? this.attachments(node, els) : this.hasGeneratedImage(node, IMAGES)
+        });
+      }).filter(Boolean);
     }
-    
-    return 'assistant';
-  }
 
-  extractPreview(node) {
-    // Find the actual text container
-    const textContainer = node.querySelector('message-content') || 
-                         node.querySelector('.markdown-content') ||
-                         node;
-    
-    let text = textContainer.textContent?.trim() || '';
-    
-    // Clean up common prefixes
-    text = text.replace(/^(You:|User:|Gemini:|Model:)\s*/i, '');
-    text = text.replace(/\s+/g, ' '); // Normalize whitespace
-    
-    return text.substring(0, 120);
-  }
-
-  extractAttachments(node) {
-    const container = node.closest('conversation-turn') || node.parentElement || node;
-    
-    // Check for images
-    const images = Array.from(container.querySelectorAll('img'));
-    const validImages = images.filter(img => {
-      const width = img.naturalWidth || 0;
-      const alt = img.alt?.toLowerCase() || '';
-      return width > 40 && !alt.includes('avatar') && !alt.includes('user') && !alt.includes('gemini');
-    });
-    
-    if (validImages.length > 0) return 'image';
-    
-    // Check for files by text pattern
-    const text = container.textContent || '';
-    if (/\b\w+\.pdf\b/i.test(text)) return 'pdf';
-    if (/\.(py|js|jsx|ts|tsx|html|css|json|cpp|java)\b/i.test(text)) return 'code';
-    if (/\.(doc|docx|txt|md)\b/i.test(text)) return 'document';
-    
-    return null;
-  }
-  
-  // Deduplication with persistent tracking
-  isValidMessage(node) {
-    if (!node || !node.textContent) return false;
-    
-    const text = node.textContent.trim();
-    
-    // Skip empty or loading messages
-    if (text.length < 10) return false;
-    if (text === 'Thinking...' || text === 'Loading...' || text === '...') return false;
-    
-    // Skip if it's a button or UI element
-    if (node.tagName === 'BUTTON' || node.closest('button')) return false;
-    
-    // Create unique identifier including role
-    const role = this.extractRole(node);
-    const preview = this.extractPreview(node);
-    const messageId = `${role}-${preview.substring(0, 60)}`;
-    
-    // Check for duplicates
-    if (this.seenMessages.has(messageId)) {
-      return false; // Skip silently
+    // The id of the element that wraps exactly this one turn, when there is one.
+    turnId(node, userSelector) {
+      const turn = node.closest('.conversation-container') || node.parentElement.closest('[id]');
+      return turn && turn.id && turn.querySelectorAll(userSelector).length === 1 ? turn.id : null;
     }
-    
-    // Mark as seen
-    this.seenMessages.add(messageId);
-    return true;
-  }
-  
-  // Reset tracking on chat switch
-  resetTracking() {
-    this.seenMessages.clear();
-    console.log('[PN-Gemini] Tracking reset');
-  }
-  
-  // Override to ensure we find the container
-  findContainer() {
-    // Always use body for Gemini - most stable
-    return document.body;
-  }
-}
 
-window.GeminiAdapter = GeminiAdapter;
-console.log('[PN] Gemini adapter v3.0 - VANISHING FIXED + USER TRACKING');
+    queryEls(node) {
+      const els = this.queryFirst(['.query-text-line', '.query-text', '[data-testid="user-prompt-content"]', '.user-query-bubble-with-background'], node);
+      return els.length ? els : [node];
+    }
+
+    answerEls(node) {
+      const els = this.queryFirst([
+        '.markdown-main-panel', 'message-content .markdown', '.model-response-text', 'message-content',
+        '[data-highlight-to-ask-host]', '[data-inline-copy-host]'
+      ], node).filter((el) => !el.closest('model-thoughts'));
+      return els.length ? els : [node];
+    }
+  }
+
+  PN.adapters.push(new GeminiAdapter());
+})();
